@@ -161,18 +161,18 @@ describe('URI Generator', () => {
         };
 
         it.each([
-            ['merchantAddress', Symbol('x')],
-            ['merchantAddress', throwingToString],
-            ['amount', throwingToString],
-            ['amount', Object.create(null)],
-            ['network', Symbol('x')],
-            ['network', throwingToString],
+            ['merchantAddress', 'Symbol', Symbol('x')],
+            ['merchantAddress', 'toStringが例外を投げるオブジェクト', throwingToString],
+            ['amount', 'toStringが例外を投げるオブジェクト', throwingToString],
+            ['amount', 'プロトタイプのないオブジェクト', Object.create(null)],
+            ['network', 'Symbol', Symbol('x')],
+            ['network', 'toStringが例外を投げるオブジェクト', throwingToString],
             // CHAIN_CONFIGS のプロトタイプ由来のキー
-            ['network', 'toString'],
-            ['jpycContractAddress', Symbol('x')],
-            ['decimals', Symbol('x')],
-            ['chainId', Symbol('x')],
-        ])('%s に %s を渡す', (key, value) => {
+            ['network', 'プロトタイプ由来のキー "toString"', 'toString'],
+            ['jpycContractAddress', 'Symbol', Symbol('x')],
+            ['decimals', 'Symbol', Symbol('x')],
+            ['chainId', 'Symbol', Symbol('x')],
+        ])('%s に %s を渡す', (key, _label, value) => {
             const options = asOptions({
                 merchantAddress: MERCHANT,
                 amount: 1,
