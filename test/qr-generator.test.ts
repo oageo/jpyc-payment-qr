@@ -110,6 +110,56 @@ describe('QR Generator', () => {
         });
     });
 
+    describe('QRの色指定の検証', () => {
+        it('SVGのマークアップを注入できる文字列は拒否する', async () => {
+            for (const dark of ['"/><b>1', '#"/><b>', 'red', '#12345', '#ggg', ' #fff', '#fff\n']) {
+                const error = await catchErrorAsync(() =>
+                    generatePaymentQRWithFormat(validOptions, 'svg', { color: { dark } })
+                );
+                expect(error.code).toBe('QR_GENERATION_FAILED');
+                expect(error.message).toContain('color.dark');
+            }
+            const error = await catchErrorAsync(() =>
+                generatePaymentQRWithFormat(validOptions, 'svg', {
+                    color: { light: '"/><b>1' },
+                })
+            );
+            expect(error.message).toContain('color.light');
+        });
+
+        it('文字列以外の色は拒否する', async () => {
+            for (const dark of [123, null, {}, ['#fff']]) {
+                const error = await catchErrorAsync(() =>
+                    generatePaymentQRWithFormat(validOptions, 'svg', {
+                        color: { dark: dark as unknown as string },
+                    })
+                );
+                expect(error.code).toBe('QR_GENERATION_FAILED');
+            }
+        });
+
+        it('#RGB・#RGBA・#RRGGBB・#RRGGBBAA（#省略可）は受け付ける', async () => {
+            for (const dark of ['#000', '#000f', '#000000', '#000000ff', '000000', 'AbC']) {
+                const result = await generatePaymentQRWithFormat(validOptions, 'svg', {
+                    color: { dark },
+                });
+                expect(result.data).not.toContain('<b>');
+            }
+        });
+
+        it('generateQRFromURI とバッファ出力でも同じ検証をする', async () => {
+            const uri = `ethereum:${CONTRACT}@137/transfer?address=${RECIPIENT}&uint256=1000000000000000000`;
+            const fromUri = await catchErrorAsync(() =>
+                generateQRFromURI(uri, 'svg', { color: { dark: '"/><b>1' } })
+            );
+            expect(fromUri.code).toBe('QR_GENERATION_FAILED');
+            const buffer = await catchErrorAsync(() =>
+                generatePaymentQRBuffer(validOptions, { color: { light: '"/><b>1' } })
+            );
+            expect(buffer.code).toBe('QR_GENERATION_FAILED');
+        });
+    });
+
     describe('QRオプションの上限', () => {
         it('widthは4096、marginは100まで指定できる', async () => {
             const result = await generatePaymentQRWithFormat(validOptions, 'svg', {

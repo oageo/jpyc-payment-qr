@@ -56,8 +56,34 @@ function checkQRSize(
 }
 
 /**
+ * QRコードの色の形式（#RGB・#RGBA・#RRGGBB・#RRGGBBAA。#は省略可）
+ */
+const QR_COLOR_REGEX = /^#?(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+
+/**
+ * QRコードの色指定を検証する
+ * qrcodeは色が16進数かどうかを確認せず、SVG出力の属性値にそのまま埋め込むため、
+ * 利用者の入力が色として渡されてもマークアップを注入できないよう形式を制限する
+ * @returns 検証済みの値（未指定の場合はデフォルト値）
+ * @throws {JPYCPaymentError} 文字列でない、または16進数の色でない場合（QR_GENERATION_FAILED）
+ */
+function checkQRColor(name: 'dark' | 'light', value: unknown, defaultValue: string): string {
+    if (value === undefined) {
+        return defaultValue;
+    }
+    if (typeof value !== 'string' || !QR_COLOR_REGEX.test(value)) {
+        throw new JPYCPaymentError(
+            `QRコードのcolor.${name}は #RGB・#RRGGBB・#RRGGBBAA などの16進数の色で指定してください: ${previewValue(value)}`,
+            'QR_GENERATION_FAILED',
+            { [`color.${name}`]: previewValue(value) }
+        );
+    }
+    return value;
+}
+
+/**
  * QRコードオプションをデフォルト値とマージ
- * @throws {JPYCPaymentError} widthやmarginが数値型でない、または範囲外の場合（QR_GENERATION_FAILED）
+ * @throws {JPYCPaymentError} widthやmarginが数値型でない・範囲外、またはcolorが16進数の色でない場合（QR_GENERATION_FAILED）
  */
 function mergeQROptions(qrOptions?: QRCodeOptions) {
     return {
@@ -72,8 +98,8 @@ function mergeQROptions(qrOptions?: QRCodeOptions) {
             DEFAULT_QR_OPTIONS.margin
         ),
         color: {
-            dark: qrOptions?.color?.dark ?? DEFAULT_QR_OPTIONS.color.dark,
-            light: qrOptions?.color?.light ?? DEFAULT_QR_OPTIONS.color.light,
+            dark: checkQRColor('dark', qrOptions?.color?.dark, DEFAULT_QR_OPTIONS.color.dark),
+            light: checkQRColor('light', qrOptions?.color?.light, DEFAULT_QR_OPTIONS.color.light),
         },
     };
 }

@@ -119,7 +119,7 @@ export interface QRCodeOptions {
     width?: number;
     /** マージンサイズ（0〜100の整数、デフォルト: 4） */
     margin?: number;
-    /** 色設定（デフォルト: dark='#000000', light='#ffffff'） */
+    /** 色設定（デフォルト: dark='#000000', light='#ffffff'）。#RGB・#RGBA・#RRGGBB・#RRGGBBAA 形式のみ（#は省略可）。それ以外は QR_GENERATION_FAILED */
     color?: {
         dark?: string;
         light?: string;
